@@ -1,6 +1,6 @@
 # Vikunja API: authentication, projects, and what a saved sign-in holds
 
-Recorded 2026-11-18 to 2026-11-21 against the local SUT (`vikunja/vikunja:2.6.0`, `localhost:3456`).
+Recorded 2026-11-18 to 2026-11-30 against the local SUT (`vikunja/vikunja:2.6.0`, `localhost:3456`).
 Each claim is tagged with its source:
 
 - **doc**: <https://vikunja.io/docs/api-documentation/>
@@ -150,6 +150,9 @@ row.
   `request` fails with `Invalid URL`, because `request` gets its `baseURL` from the
   context options, and `storageState` is one of them. Overriding `context` and calling
   `context.setStorageState(…)` works (Playwright 1.63).
+- **The suite's fixture** (`src/fixtures/session.ts`, checked 2026-11-30): without the
+  `token` entry the page goes to `/login` and makes no authenticated call; without the
+  cookie the test still passes on the fresh JWT, with 4 failed refreshes per page load.
 
 Rate limits, including what a page load costs, are in section 6.
 
@@ -165,8 +168,9 @@ From a Playwright probe and a manual `codegen` session.
   becomes `/projects/<projectId>/<viewId>`, where the view is List. Both ids are
   different for every user, so a spec clicks its way there instead of calling `goto` with
   a hardcoded id.
-- The route changes on the client. Wait for the URL (`toHaveURL`) before typing, or
-  `fill()` can land in Overview's field just as it is replaced.
+- The route changes on the client, and the URL changes while Overview, with its own
+  field, is still on screen (5 out of 5 runs). Wait for the header to name `Inbox`
+  before typing, or `fill()` can land in Overview's field.
 
 ### Saving
 

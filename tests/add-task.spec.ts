@@ -1,15 +1,14 @@
-import { test, expect } from "@fixtures/user";
+import { test, expect } from "@fixtures/session";
 
 test("a signed-in user can add a task to their Inbox", async ({
   page,
-  loginPage,
   account,
 }) => {
   // Plain on purpose: quick-add strips *labels, +projects, !priority and date
   // words out of titles (notes/vikunja-api.md, section 5).
   const title = `qa task ${account.username}`;
 
-  await loginPage.signIn(account.username, account.password);
+  await page.goto("/");
 
   await page
     .getByRole("navigation", { name: "Projects" })
