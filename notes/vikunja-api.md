@@ -1,6 +1,6 @@
 # Vikunja API: authentication, projects, and what a saved sign-in holds
 
-Recorded 2026-11-18 against the local SUT (`vikunja/vikunja:2.6.0`, `localhost:3456`).
+Recorded 2026-11-18 to 2026-11-21 against the local SUT (`vikunja/vikunja:2.6.0`, `localhost:3456`).
 Each claim is tagged with its source:
 
 - **doc**: <https://vikunja.io/docs/api-documentation/>
@@ -131,9 +131,27 @@ One saved file, loaded into new contexts:
    JWT has expired. Expect them in traces, and don't write network assertions that forbid
    401s.
 
-The commit that added `login-success` and `register` records that Vikunja allows only 10
-unauthenticated requests per 60 s per IP, so each API login spends part of that budget.
-The refresh endpoint reports its own `X-Ratelimit-Limit: 60`.
+### Sharing one user across tests (observed 2026-11-21)
+
+A probe signed one user in once over the API, then loaded six test-like contexts in a
+row.
+
+| How the session is handed on | Refresh calls per load | JWT after the load | Lasts |
+|---|---|---|---|
+| **Static:** every context loads the same saved state | `[401 ×4]` | not renewed | 10 min after the login |
+| **Chained:** each context saves its state for the next | `[200]` | renewed to 600 s | while tests keep loading pages (the cookie lasts 3 days) |
+
+- **Logout** sends `POST /api/v1/user/logout`. It revokes that session's refresh cookie
+  (the next refresh gets 401), but the session's JWT keeps working until it expires. A
+  second session for the same user is unaffected. With a shared session, later tests
+  keep passing for up to 10 min after a logout, then fail.
+- **Two logins for the same user don't interfere:** each gets its own session.
+- **In a fixture:** overriding Playwright's `storageState` with something that uses
+  `request` fails with `Invalid URL`, because `request` gets its `baseURL` from the
+  context options, and `storageState` is one of them. Overriding `context` and calling
+  `context.setStorageState(…)` works (Playwright 1.63).
+
+Rate limits, including what a page load costs, are in section 6.
 
 ## 5. Adding a task to the Inbox through the UI (observed)
 
@@ -175,3 +193,26 @@ was parsed out of it.
 Only in `<main>`'s task list, under two accessible names: the link `<title>` and the
 checkbox `Mark '<title>' as done`. No toast appears: the DOM was watched for 5 s after
 saving. A link locator scoped to `main` with `exact: true` matches exactly one element.
+
+## 6. Rate limits (observed 2026-11-20)
+
+From the `X-Ratelimit-*` response headers and the SUT's access log
+(`docker compose -f sut/docker-compose.yml logs vikunja`).
+
+| Endpoint | Limit per 60 s per IP |
+|---|---|
+| `POST /login`, `POST /register`, `GET /ws` | **10, one shared budget** (Vikunja's default, `ratelimit.noauthlimit`) |
+| `POST /user/token/refresh` | 60, its own budget |
+| `GET /info`, authenticated calls | no rate-limit header |
+
+- **Every signed-in page load opens `/ws`** (the WebSocket), so reloads and new contexts
+  spend the budget too, not just sign-ins.
+- **One pass of the suite makes 11 of these calls:** `first` 1, `login-success` 3,
+  `register` 3 (the form signs in after registering), `add-task` 4 (its reload opens a
+  second `/ws`). With the default limit, one of them got a 429.
+- **The SUT raises the limit to 100** with `VIKUNJA_RATELIMIT_NOAUTHLIMIT` in
+  `sut/docker-compose.yml`. Checked: `X-Ratelimit-Limit: 100`, and a parallel run made the
+  same 11 calls with no 429.
+- **`page.routeWebSocket("**/api/v1/ws", () => {})`** keeps `/ws` off the server (0 hits
+  across 6 signed-in loads), and the page stays signed in. Not used in the suite, because
+  it would leave live updates untested.
