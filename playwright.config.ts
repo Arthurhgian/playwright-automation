@@ -10,7 +10,7 @@ export default defineConfig({
 
     //No retries locally: a flaky test should be visible, not smoothed over,
     retries: process.env.CI ? 2 : 0,
-    workers: process.env.CI ? 1 : undefined,
+    workers: process.env.CI ? undefined : 2,
     reporter: process.env.CI 
     ? [['github'], ['html', { open: 'never'}]]
     : [['list'], ['html', { open: 'never' }]],
