@@ -10,9 +10,10 @@ services:
       VIKUNJA_DATABASE_USER: vikunja
       VIKUNJA_DATABASE_DATABASE: vikunja
       VIKUNJA_SERVICE_SECRET: ${VIKUNJA_SERVICE_SECRET:-local-dev-insecure-not-a-real-secret}
-      # Default is 10 unauthenticated calls per 60 s per IP, shared by /login,
-      # /register and the /ws every signed-in page load opens. One pass of the
-      # suite makes 11. The limit guards real servers; this one is for tests.
+      # A deliberate divergence from production (notes/vikunja-api.md, end of
+      # section 6). The default is 10 unauthenticated calls per 60 s per IP, shared
+      # by /login, /register and the /ws every signed-in page load opens. Per-test
+      # users only fit under this raised limit; cut calls rather than raise it again.
       VIKUNJA_RATELIMIT_NOAUTHLIMIT: 100
     ports:
       - 3456:3456
