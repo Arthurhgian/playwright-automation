@@ -153,6 +153,8 @@ row.
 - **The suite's fixture** (`src/fixtures/session.ts`, checked 2026-11-30): without the
   `token` entry the page goes to `/login` and makes no authenticated call; without the
   cookie the test still passes on the fresh JWT, with 4 failed refreshes per page load.
+- **Not covered yet:** no spec runs past the JWT's 10 minutes, so nothing in the suite
+  checks that the fixture's refresh cookie renews the session.
 
 Rate limits, including what a page load costs, are in section 6.
 
@@ -220,3 +222,22 @@ From the `X-Ratelimit-*` response headers and the SUT's access log
 - **`page.routeWebSocket("**/api/v1/ws", () => {})`** keeps `/ws` off the server (0 hits
   across 6 signed-in loads), and the page stays signed in. Not used in the suite, because
   it would leave live updates untested.
+
+### A deliberate divergence from production config (decided 2026-11-30)
+
+The raised limit and the per-test users are one trade, not two changes. PR #2 raised the
+SUT's ceiling instead of reducing the suite's calls, and PR #3 kept them at 11, because an
+API login spends the same budget as a form login. Giving every signed-in test its own user
+(section 4) is affordable only because this SUT allows 100.
+
+- **It grows with the suite.** Each signed-in spec adds at least 3 limited calls: its
+  `/register`, its `/login`, and one `/ws` per page load. CI retries repeat them.
+- **It hides what production would do.** Against the default of 10, today's suite already
+  gets a 429, and the one observed failed nothing because it hit a `/ws`. A green run here
+  says nothing about running against a server with production limits.
+- **Count it, don't assume it.** After a full pass, count the limited calls in the SUT's
+  log (`logs --since`, then `grep -oE 'uri=/api/v1/(login|register|ws) '`). The limit is
+  per 60 s, so while a pass fits in a minute it must stay under 100.
+- **At 50 calls per pass, cut calls instead of raising the ceiling again:** one user per
+  worker (section 4, chained handover), or blocking `/ws` in specs that don't test live
+  updates.
