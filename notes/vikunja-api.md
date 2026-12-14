@@ -1,6 +1,6 @@
 # Vikunja API: authentication, projects, and what a saved sign-in holds
 
-Recorded 2026-11-18 to 2026-11-30 against the local SUT (`vikunja/vikunja:2.6.0`, `localhost:3456`).
+Recorded 2026-11-18 to 2026-12-14 against the local SUT (`vikunja/vikunja:2.6.0`, `localhost:3456`).
 Each claim is tagged with its source:
 
 - **doc**: <https://vikunja.io/docs/api-documentation/>
@@ -200,6 +200,20 @@ Only in `<main>`'s task list, under two accessible names: the link `<title>` and
 checkbox `Mark '<title>' as done`. No toast appears: the DOM was watched for 5 s after
 saving. A link locator scoped to `main` with `exact: true` matches exactly one element.
 
+### Completing a task (observed 2026-12-03)
+
+- **Setup over the API:** `PUT /api/v1/projects/<projectId>/tasks` with `{"title": …}`
+  returns **201** with the task, including its `id`. `GET /api/v1/tasks/<id>` returns 200
+  with `done`, and 404 for an id that doesn't exist.
+- **Ticking the box** sends `POST /api/v1/tasks/<id>` (POST updates, PUT creates) with the
+  whole task and `"done": true`, and gets back 200. The server sets `done_at` itself.
+- **The checkbox is visually hidden:** the `<input>` named `Mark '<title>' as done` is
+  `is-sr-only` (0.125 × 0.125 px) under an SVG icon. `check()` times out with "element is
+  outside of the viewport". Clicking the `<label>` around it works, as it does for a user.
+- **The page's state isn't proof of a save:** with the POST answered 200 by `page.route`
+  and never sent, `toBeChecked()` passed and the API read-back failed (`done` stayed
+  `false`).
+
 ## 6. Rate limits (observed 2026-11-20)
 
 From the `X-Ratelimit-*` response headers and the SUT's access log
@@ -213,9 +227,11 @@ From the `X-Ratelimit-*` response headers and the SUT's access log
 
 - **Every signed-in page load opens `/ws`** (the WebSocket), so reloads and new contexts
   spend the budget too, not just sign-ins.
-- **One pass of the suite makes 11 of these calls:** `first` 1, `login-success` 3,
-  `register` 3 (the form signs in after registering), `add-task` 4 (its reload opens a
-  second `/ws`). With the default limit, one of them got a 429.
+- **One pass of the suite made 11 of these calls on 2026-11-20:** `first` 1,
+  `login-success` 3, `register` 3 (the form signs in after registering), `add-task` 4
+  (its reload opens a second `/ws`). With the default limit, one of them got a 429.
+- **With `complete-task`, one pass makes 14 (2026-12-14):** login 5, register 4, ws 5, no
+  429. That's the first increase since the trade at the end of this section was recorded.
 - **The SUT raises the limit to 100** with `VIKUNJA_RATELIMIT_NOAUTHLIMIT` in
   `sut/docker-compose.yml`. Checked: `X-Ratelimit-Limit: 100`, and a parallel run made the
   same 11 calls with no 429.
