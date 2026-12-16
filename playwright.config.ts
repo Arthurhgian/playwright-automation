@@ -5,10 +5,10 @@ const BASE_URL = process.env.BASE_URL ?? "http://localhost:3456";
 export default defineConfig({
   testDir: "./tests",
 
-  //Fail the build if a .only was commmitted by accident.
+  // Fail the build if a .only was committed by accident.
   forbidOnly: !!process.env.CI,
 
-  //No retries locally: a flaky test should be visible, not smoothed over,
+  // No retries locally: a flaky test should be visible, not smoothed over,
   retries: process.env.CI ? 2 : 0,
   workers: process.env.CI ? undefined : 2,
   reporter: process.env.CI
@@ -19,7 +19,7 @@ export default defineConfig({
     baseURL: BASE_URL,
 
     // Evidence for failures. 'retain-on-failure' keeps a trace even with
-    // retries: 0, unlike the commom 'on-first-retry'.
+    // retries: 0, unlike the common 'on-first-retry'.
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
     video: "retain-on-failure",
