@@ -8,7 +8,9 @@ test("registering through the form creates the account and signs it in", async (
 
   await page.goto("/register");
   await page.getByRole("textbox", { name: "Username" }).fill(account.username);
-  await page.getByRole("textbox", { name: "Email address" }).fill(account.email);
+  await page
+    .getByRole("textbox", { name: "Email address" })
+    .fill(account.email);
   await page.getByRole("textbox", { name: "Password" }).fill(account.password);
   await page.getByRole("button", { name: "Create account" }).click();
 
