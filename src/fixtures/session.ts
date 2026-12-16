@@ -24,13 +24,16 @@ export const test = userTest.extend<SessionFixtures>({
     const res = await request.post("/api/v1/login", {
       data: { username: account.username, password: account.password },
     });
-    expect(res.status(), "signing the test's own user in over the API").toBe(200);
+    expect(res.status(), "signing the test's own user in over the API").toBe(
+      200,
+    );
     const { token } = (await res.json()) as { token: string };
     await use(token);
   },
 
   context: async ({ context, token, request, baseURL }, use) => {
-    if (!baseURL) throw new Error("baseURL must be set in playwright.config.ts");
+    if (!baseURL)
+      throw new Error("baseURL must be set in playwright.config.ts");
 
     const { cookies } = await request.storageState();
     await context.setStorageState({
