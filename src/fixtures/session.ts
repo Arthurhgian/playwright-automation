@@ -1,9 +1,11 @@
 import { expect, type APIRequestContext } from "@playwright/test";
+import { VikunjaClient } from "@api/vikunja-client";
 import { test as userTest } from "./user";
 
 type SessionFixtures = {
   token: string;
   api: APIRequestContext;
+  vikunja: VikunjaClient;
 };
 
 /**
@@ -14,6 +16,8 @@ type SessionFixtures = {
  *   sections 3 and 4).
  * - `api`: an APIRequestContext that sends `Authorization: Bearer <token>`, for setup
  *   and read-backs. It does not refresh, so it stops working 10 minutes into a test.
+ * - `vikunja`: the typed client over `api` (src/api/vikunja-client.ts), for setup
+ *   and read-backs. To assert on a raw response, use `api` directly.
  *
  * It overrides `context`, not `storageState`: `request` takes its baseURL from the
  * context options, which include storageState, so a storageState fixture that uses
@@ -55,6 +59,10 @@ export const test = userTest.extend<SessionFixtures>({
     });
     await use(api);
     await api.dispose();
+  },
+
+  vikunja: async ({ api }, use) => {
+    await use(new VikunjaClient(api));
   },
 });
 

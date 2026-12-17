@@ -24,7 +24,9 @@
         "paths": {
             "@pages/*": ["./src/pages/*"],
             "@fixtures/*": ["./src/fixtures/*"],
-            "@utils/*": ["./src/utils/*"]
+            "@utils/*": ["./src/utils/*"],
+            "@api/*": ["./src/api/*"],
+            "@builders/*": ["./src/builders/*"]
         }
     },
     "include": ["**/*.ts"],
