@@ -60,6 +60,7 @@ export const test = userTest.extend<SessionFixtures>({
     await use(api);
     await api.dispose();
   },
+
   vikunja: async ({ api }, use) => {
     await use(new VikunjaClient(api));
   },
