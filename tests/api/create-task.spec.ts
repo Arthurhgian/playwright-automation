@@ -24,20 +24,18 @@ test("a task in a project that doesn't exist is rejected", async ({ api }) => {
   expect(await res.json()).toMatchObject({ code: 3001 });
 });
 
-test.fail(
-  "a task whose title is only spaces is rejected",
-  {
-    annotation: {
-      type: "issue",
-      description:
-        "Accepted today with 201; undecided (notes/vikunja-api.md, section 7)",
-    },
-  },
-  async ({ api, vikunja }) => {
-    const { id } = await vikunja.inboxProject();
-    const res = await api.put(`/api/v1/projects/${id}/tasks`, {
-      data: { title: "   " },
-    });
-    expect(res.status(), "creating a task titled with 3 spaces").toBe(400);
-  },
-);
+// Undecided (notes/vikunja-api.md, section 7): the spec allows it, but the title
+// is invisible. This pins today's behaviour, so any change turns it red.
+test("a task whose title is only spaces is accepted (undecided)", async ({
+  api,
+  vikunja,
+}) => {
+  const { id } = await vikunja.inboxProject();
+  const res = await api.put(`/api/v1/projects/${id}/tasks`, {
+    data: { title: "   " },
+  });
+  expect(res.status(), "creating a task titled with 3 spaces").toBe(201);
+  expect(await res.json(), "the title is stored as sent").toMatchObject({
+    title: "   ",
+  });
+});
