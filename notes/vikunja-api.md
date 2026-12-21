@@ -284,9 +284,9 @@ the task (`VikunjaClient.createTask()`). What it rejects:
 
 ## 8. Repeating a request (observed 2026-12-21)
 
-Each request sent twice in a row by the same user, then the state read back. A
-project's tasks are listed through one of its views:
-`GET /projects/<id>/views/<List view id>/tasks`.
+Each request sent twice in a row by the same user, then the state read back with
+`GET /tasks`, which lists all of the user's tasks, done or not. A project's List view
+(`GET /projects/<id>/views/<id>/tasks`) hides done tasks: its filter is `done = false`.
 
 | Sent twice | Responses | State afterwards |
 |---|---|---|
@@ -299,5 +299,7 @@ project's tasks are listed through one of its views:
   retries a PUT after a timeout, trusting the RFC, can create a duplicate task.
 - **Deleting and updating are idempotent in state.** The second DELETE's 404 is a
   different response, not a different state. Repeating an update writes the same values.
-- **The `updated` timestamp proves nothing here.** It has 1-second resolution, and both
-  updates landed in the same second. The state is the evidence.
+- **A repeated update still writes.** With 1.6 s between the two calls, `updated` moved
+  and `done_at` stayed. Compare what the update set, never `updated`.
+- **An update replaces the whole task.** A body with only `title` and `done` reset
+  `description` to "" and `priority` to 0. A client must send every field it wants to keep.
