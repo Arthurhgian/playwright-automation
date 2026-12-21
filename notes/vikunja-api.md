@@ -232,7 +232,7 @@ From the `X-Ratelimit-*` response headers and the SUT's access log
   (its reload opens a second `/ws`). With the default limit, one of them got a 429.
 - **With `complete-task`, one pass makes 14 (2026-12-14):** login 5, register 4, ws 5, no
   429. That's the first increase since the trade at the end of this section was recorded.
-  - **With the API tests in `tests/api`, one pass makes N (2026-12-21):** login 8,
+- **With the API tests in `tests/api`, one pass makes 20 (2026-12-21):** login 8,
   register 7, ws 5. An API test opens no page, so it costs 2 calls, not 3 or more.
 - **The SUT raises the limit to 100** with `VIKUNJA_RATELIMIT_NOAUTHLIMIT` in
   `sut/docker-compose.yml`. Checked: `X-Ratelimit-Limit: 100`, and a parallel run made the
