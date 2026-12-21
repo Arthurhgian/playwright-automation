@@ -1,6 +1,6 @@
 # Vikunja API: authentication, projects, and what a saved sign-in holds
 
-Recorded 2026-11-18 to 2026-12-14 against the local SUT (`vikunja/vikunja:2.6.0`, `localhost:3456`).
+Recorded 2026-11-18 to 2026-12-17 against the local SUT (`vikunja/vikunja:2.6.0`, `localhost:3456`).
 Each claim is tagged with its source:
 
 - **doc**: <https://vikunja.io/docs/api-documentation/>
@@ -257,3 +257,21 @@ API login spends the same budget as a form login. Giving every signed-in test it
 - **At 50 calls per pass, cut calls instead of raising the ceiling again:** one user per
   worker (section 4, chained handover), or blocking `/ws` in specs that don't test live
   updates.
+
+## 7. Creating a task over the API (observed 2026-12-17)
+
+`PUT /api/v1/projects/<id>/tasks` with a Bearer token. A valid body gets **201** with
+the task (`VikunjaClient.createTask()`). What it rejects:
+
+| Body / target | Result (observed) |
+|---|---|
+| `{}` | **400**, `code 4001`, "You must provide at least a task title." |
+| `{"title": ""}` | **400**, `code 4001`, the same message |
+| `{"title": "   "}` (spaces only) | **201 Created**: stored with the title `"   "` |
+| `{"title": "x"}` to project `999999` | **404**, `code 3001`, "This project does not exist." |
+
+- **Not the same as projects.** An empty project title gets 412 with code 2002
+  (section 2); an empty task title gets 400 with code 4001. A test asserts each
+  endpoint's own status, never a shared "validation error" one.
+- **Open question: spaces-only titles.** The check looks at length, not content, so a
+  task with an invisible title can be created. Defect or by design is not decided yet.
