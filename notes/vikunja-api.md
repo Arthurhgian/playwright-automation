@@ -273,5 +273,9 @@ the task (`VikunjaClient.createTask()`). What it rejects:
 - **Not the same as projects.** An empty project title gets 412 with code 2002
   (section 2); an empty task title gets 400 with code 4001. A test asserts each
   endpoint's own status, never a shared "validation error" one.
-- **Open question: spaces-only titles.** The check looks at length, not content, so a
-  task with an invisible title can be created. Defect or by design is not decided yet.
+- **Not all in the spec.** The instance's OpenAPI file (`GET /api/v1/docs.json`) lists
+  201, 400, 403 and 500 for this endpoint, but an unknown project gets 404.
+- **Open question: spaces-only titles.** The spec gives `title` a `minLength` of 1,
+  which `"   "` meets, so the server follows its own spec. But the title is what a
+  user sees, and this one is invisible. Defect or by design is not decided:
+  `tests/api/create-task.spec.ts` marks it with `test.fail()`.
