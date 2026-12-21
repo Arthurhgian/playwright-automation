@@ -281,3 +281,23 @@ the task (`VikunjaClient.createTask()`). What it rejects:
   which `"   "` meets, so the server follows its own spec. But the title is what a
   user sees, and this one is invisible. Defect or by design is not decided:
   `tests/api/create-task.spec.ts` pins today's 201, so any change turns it red.
+
+## 8. Repeating a request (observed 2026-12-21)
+
+Each request sent twice in a row by the same user, then the state read back. A
+project's tasks are listed through one of its views:
+`GET /projects/<id>/views/<List view id>/tasks`.
+
+| Sent twice | Responses | State afterwards |
+|---|---|---|
+| `PUT /projects/<id>/tasks` `{"title": "same"}`, with `Idempotency-Key: abc` | 201, 201 | **two tasks** titled "same" (`#1`, `#2`) |
+| `DELETE /tasks/<id>` | 200, then 404 | the task is gone, as after one call |
+| `POST /tasks/<id>` `{"title": "same", "done": true}` | 200, 200 | the same task, unchanged by the second call |
+
+- **Creating isn't idempotent, although it uses PUT.** RFC 9110 defines PUT as
+  idempotent, and Vikunja ignores the `Idempotency-Key` header. A client or proxy that
+  retries a PUT after a timeout, trusting the RFC, can create a duplicate task.
+- **Deleting and updating are idempotent in state.** The second DELETE's 404 is a
+  different response, not a different state. Repeating an update writes the same values.
+- **The `updated` timestamp proves nothing here.** It has 1-second resolution, and both
+  updates landed in the same second. The state is the evidence.
