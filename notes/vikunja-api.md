@@ -1,6 +1,6 @@
 # Vikunja API: authentication, projects, and what a saved sign-in holds
 
-Recorded 2026-11-18 to 2026-12-21 against the local SUT (`vikunja/vikunja:2.6.0`, `localhost:3456`).
+Recorded 2026-11-18 to 2026-12-22 against the local SUT (`vikunja/vikunja:2.6.0`, `localhost:3456`).
 Each claim is tagged with its source:
 
 - **doc**: <https://vikunja.io/docs/api-documentation/>
@@ -234,6 +234,8 @@ From the `X-Ratelimit-*` response headers and the SUT's access log
   429. That's the first increase since the trade at the end of this section was recorded.
 - **With the API tests in `tests/api`, one pass makes 20 (2026-12-21):** login 8,
   register 7, ws 5. An API test opens no page, so it costs 2 calls, not 3 or more.
+- **With `idempotency.spec.ts`, one pass makes 26 (2026-12-22):** login 11, register 10,
+  ws 5. More than half the 50-call trigger is now used.
 - **The SUT raises the limit to 100** with `VIKUNJA_RATELIMIT_NOAUTHLIMIT` in
   `sut/docker-compose.yml`. Checked: `X-Ratelimit-Limit: 100`, and a parallel run made the
   same 11 calls with no 429.
