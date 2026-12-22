@@ -236,6 +236,7 @@ From the `X-Ratelimit-*` response headers and the SUT's access log
   register 7, ws 5. An API test opens no page, so it costs 2 calls, not 3 or more.
 - **With `idempotency.spec.ts`, one pass makes 26 (2026-12-22):** login 11, register 10,
   ws 5. More than half the 50-call trigger is now used.
+- **With `lost-update.spec.ts`, one pass makes 28 (2026-12-22):** login 12, register 11, ws 5.
 - **The SUT raises the limit to 100** with `VIKUNJA_RATELIMIT_NOAUTHLIMIT` in
   `sut/docker-compose.yml`. Checked: `X-Ratelimit-Limit: 100`, and a parallel run made the
   same 11 calls with no 429.
