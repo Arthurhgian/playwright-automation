@@ -15,6 +15,7 @@ export interface Task {
   id: number;
   title: string;
   done: boolean;
+  done_at: string;
 }
 
 /**
@@ -55,5 +56,12 @@ export class VikunjaClient {
     const res = await this.api.get(`/api/v1/tasks/${id}`);
     expect(res.status(), `reading task ${id} over the API`).toBe(200);
     return (await res.json()) as Task;
+  }
+
+  /** Every task the user has, done or not, across projects (the first page only). */
+  async tasks(): Promise<Task[]> {
+    const res = await this.api.get("/api/v1/tasks");
+    expect(res.status(), "listing the user's tasks").toBe(200);
+    return (await res.json()) as Task[];
   }
 }

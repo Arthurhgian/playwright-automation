@@ -1,6 +1,6 @@
 # Vikunja API: authentication, projects, and what a saved sign-in holds
 
-Recorded 2026-11-18 to 2026-12-21 against the local SUT (`vikunja/vikunja:2.6.0`, `localhost:3456`).
+Recorded 2026-11-18 to 2026-12-22 against the local SUT (`vikunja/vikunja:2.6.0`, `localhost:3456`).
 Each claim is tagged with its source:
 
 - **doc**: <https://vikunja.io/docs/api-documentation/>
@@ -234,6 +234,8 @@ From the `X-Ratelimit-*` response headers and the SUT's access log
   429. That's the first increase since the trade at the end of this section was recorded.
 - **With the API tests in `tests/api`, one pass makes 20 (2026-12-21):** login 8,
   register 7, ws 5. An API test opens no page, so it costs 2 calls, not 3 or more.
+- **With `idempotency.spec.ts`, one pass makes 26 (2026-12-22):** login 11, register 10,
+  ws 5. More than half the 50-call trigger is now used.
 - **The SUT raises the limit to 100** with `VIKUNJA_RATELIMIT_NOAUTHLIMIT` in
   `sut/docker-compose.yml`. Checked: `X-Ratelimit-Limit: 100`, and a parallel run made the
   same 11 calls with no 429.
@@ -281,3 +283,25 @@ the task (`VikunjaClient.createTask()`). What it rejects:
   which `"   "` meets, so the server follows its own spec. But the title is what a
   user sees, and this one is invisible. Defect or by design is not decided:
   `tests/api/create-task.spec.ts` pins today's 201, so any change turns it red.
+
+## 8. Repeating a request (observed 2026-12-21)
+
+Each request sent twice in a row by the same user, then the state read back with
+`GET /tasks`, which lists all of the user's tasks, done or not. A project's List view
+(`GET /projects/<id>/views/<id>/tasks`) hides done tasks: its filter is `done = false`.
+
+| Sent twice | Responses | State afterwards |
+|---|---|---|
+| `PUT /projects/<id>/tasks` `{"title": "same"}`, with `Idempotency-Key: abc` | 201, 201 | **two tasks** titled "same" (`#1`, `#2`) |
+| `DELETE /tasks/<id>` | 200, then 404 | the task is gone, as after one call |
+| `POST /tasks/<id>` `{"title": "same", "done": true}` | 200, 200 | the same task, unchanged by the second call |
+
+- **Creating isn't idempotent, although it uses PUT.** RFC 9110 defines PUT as
+  idempotent, and Vikunja ignores the `Idempotency-Key` header. A client or proxy that
+  retries a PUT after a timeout, trusting the RFC, can create a duplicate task.
+- **Deleting and updating are idempotent in state.** The second DELETE's 404 is a
+  different response, not a different state. Repeating an update writes the same values.
+- **A repeated update still writes.** With 1.6 s between the two calls, `updated` moved
+  and `done_at` stayed. Compare what the update set, never `updated`.
+- **An update replaces the whole task.** A body with only `title` and `done` reset
+  `description` to "" and `priority` to 0. A client must send every field it wants to keep.
