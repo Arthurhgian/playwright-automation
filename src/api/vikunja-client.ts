@@ -16,6 +16,8 @@ export interface Task {
   title: string;
   done: boolean;
   done_at: string;
+  description: string;
+  priority: number;
 }
 
 /**
