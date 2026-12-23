@@ -236,6 +236,7 @@ From the `X-Ratelimit-*` response headers and the SUT's access log
   register 7, ws 5. An API test opens no page, so it costs 2 calls, not 3 or more.
 - **With `idempotency.spec.ts`, one pass makes 26 (2026-12-22):** login 11, register 10,
   ws 5. More than half the 50-call trigger is now used.
+- **With `lost-update.spec.ts`, one pass makes 28 (2026-12-22):** login 12, register 11, ws 5.
 - **The SUT raises the limit to 100** with `VIKUNJA_RATELIMIT_NOAUTHLIMIT` in
   `sut/docker-compose.yml`. Checked: `X-Ratelimit-Limit: 100`, and a parallel run made the
   same 11 calls with no 429.
@@ -305,3 +306,23 @@ Each request sent twice in a row by the same user, then the state read back with
   and `done_at` stayed. Compare what the update set, never `updated`.
 - **An update replaces the whole task.** A body with only `title` and `done` reset
   `description` to "" and `priority` to 0. A client must send every field it wants to keep.
+
+## 9. Two clients updating the same task (observed 2026-12-22)
+
+One task read twice by the same user (copy A, then copy B), then written in that
+order: A changes the description, B changes the priority from its now-stale copy. Both
+send the whole task (section 8).
+
+| Step | Result (observed) |
+|---|---|
+| `GET /tasks/<id>` | no `ETag` or `Last-Modified` header |
+| A writes `description: "from A"` | **200** |
+| B writes `priority: 4` from its stale copy | **200** |
+| Stored afterwards | `description: ""`, `priority: 4`: **A's change is lost** |
+| B writes again with `If-Match: "stale"` | **200**: the header is ignored |
+
+- **Last writer wins.** There's no version check, so a stale copy overwrites newer
+  changes without an error. Two people sharing a project, or one person in two tabs,
+  can silently undo each other's edits.
+- **Nothing to build a check on.** Reads carry no version header, and the stale
+  `updated` value that B sent back was accepted without comparison.
