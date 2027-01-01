@@ -10,8 +10,8 @@ Verified on the versions in the right-hand column. Other versions probably work;
 
 | | Required | Built against |
 |---|---|---|
-| Node | >= 20 (`@playwright/test` declares `node >=20`) | v20.12.2 |
-| npm | ships with Node | 10.5.0 |
+| Node | >= 22 (Playwright 1.65+ no longer tests on Node 20) | v26.15.1 |
+| npm | ships with Node | 11.21.3 |
 | Docker | any recent version with Compose v2 | 29.7.2 |
 
 Check yours:
